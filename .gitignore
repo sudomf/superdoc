@@ -70,3 +70,4 @@ AGENTS.md
 codex.config.json
 perf-baseline-results.json
 .claude
+packages/superdoc/dist-web

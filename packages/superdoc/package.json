@@ -45,6 +45,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && pnpm run build:umd",
+    "build:demo": "vite build --config vite.config.demo.js",
     "postbuild": "node ./scripts/ensure-types.cjs",
     "build:es": "vite build",
     "watch:es": "vite build --watch",

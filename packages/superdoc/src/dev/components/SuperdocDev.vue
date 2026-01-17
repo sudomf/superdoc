@@ -15,6 +15,8 @@ import * as pdfjsLib from 'pdfjs-dist/build/pdf.mjs';
 import * as pdfjsViewer from 'pdfjs-dist/web/pdf_viewer.mjs';
 import { getWorkerSrcFromCDN } from '../../components/PdfViewer/pdf/pdf-adapter.js';
 import SidebarSearch from './sidebar/SidebarSearch.vue';
+import LayoutPerformancePanel from './LayoutPerformancePanel.vue';
+import { useLayoutPerformance } from '../composables/useLayoutPerformance';
 
 // Or set worker globally outside the component.
 // pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -31,7 +33,6 @@ const currentFile = ref(null);
 const commentsPanel = ref(null);
 const showCommentsPanel = ref(true);
 const sidebarInstanceKey = ref(0);
-
 const urlParams = new URLSearchParams(window.location.search);
 const isInternal = urlParams.has('internal');
 const testUserEmail = urlParams.get('email') || 'user@superdoc.com';
@@ -427,6 +428,8 @@ const onEditorCreate = ({ editor }) => {
   activeEditor.value = editor;
   window.editor = editor;
 
+  schedulePerformanceAttach();
+
   editor.on('fieldAnnotationClicked', (params) => {
     console.log('fieldAnnotationClicked', { params });
   });
@@ -453,6 +456,19 @@ const toggleCommentsPanel = () => {
     superdoc.value?.addCommentsList(commentsPanel.value);
   }
 };
+
+const {
+  performancePanelOpen,
+  layoutStats,
+  layoutHealth,
+  layoutError,
+  clearLayoutStats,
+  setPerformancePanelOpen,
+  schedulePerformanceAttach,
+} = useLayoutPerformance({
+  getActiveDocumentEntry,
+  useLayoutEngine,
+});
 
 onMounted(async () => {
   const blankFile = await getFileObject(BlankDOCX, 'test.docx', DOCX);
@@ -642,9 +658,22 @@ if (scrollTestMode.value) {
             <button class="dev-app__header-export-btn" @click="toggleLayoutEngine">
               Turn Layout Engine {{ useLayoutEngine ? 'off' : 'on' }} (reloads)
             </button>
+            <button class="dev-app__header-export-btn" @click="setPerformancePanelOpen(!performancePanelOpen)">
+              {{ performancePanelOpen ? 'Hide' : 'Show' }} Performance
+            </button>
           </div>
         </div>
       </div>
+
+      <LayoutPerformancePanel
+        v-if="performancePanelOpen"
+        :stats="layoutStats"
+        :layout-health="layoutHealth"
+        :layout-error="layoutError"
+        :use-layout-engine="useLayoutEngine"
+        @close="setPerformancePanelOpen(false)"
+        @reset="clearLayoutStats"
+      />
 
       <!-- Spacer to push content down and make page scrollable (for testing focus scroll bugs) -->
       <div v-if="scrollTestMode" class="dev-app__scroll-test-spacer">
